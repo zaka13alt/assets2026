@@ -69,8 +69,8 @@
       window.__gmchngr = sr;
     } catch (e) { console.error("gmchngr", e); try { document.body.appendChild(tpl.content); } catch (x) {} }
   })();
-  var WISP = "wss://" + location.host + "/api/";
-  var BLOX_WISP = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/";
+  var WSP = "wss://" + location.host + "/api/";
+  var BLOX_WSP = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/";
   var iframe = document.getElementById("f");
   var addr = document.getElementById("addr");
   var boot = document.getElementById("boot");
@@ -81,7 +81,7 @@
   function controller() {
     if (ready) return ready;
     ready = (async function () {
-      var transport = new window.libbyTransport.libbyClient({ ww: WISP });
+      var transport = new window.libbyTransport.libbyClient({ ww: WSP });
       await transport.init();
       var reg = await navigator.serviceWorker.register("/HHbaN.js", { scope: "/", updateViaCache: "none" });
       var worker = reg.active || await new Promise(function (res) {
@@ -114,9 +114,9 @@
     try {
       if (U.HttpCachePlugin) p.push(new U.HttpCachePlugin());
       // Roblox "Play" -> open the full webblox player at /blox/ (same origin:
-      // cross-origin isolated by the server, Wisp at /wisp/, shared cookie jar).
+      // cross-origin isolated by the server, Wsp at /wsp/, shared cookie jar).
       if (window.webbloxLaunch && U.ManagedPlugin) {
-        p.push(window.webbloxLaunch.create(U.ManagedPlugin, "/blox/", BLOX_WISP));
+        p.push(window.webbloxLaunch.create(U.ManagedPlugin, "/blox/", BLOX_WSP));
       }
       if (U.UrlWatcherPlugin) p.push(new U.UrlWatcherPlugin(function (u) {
         try { addr.textContent = new URL(u).hostname; } catch (e) { addr.textContent = u; }

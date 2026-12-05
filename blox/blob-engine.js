@@ -7,7 +7,7 @@ const ENGINE_BASE_URL = new URL("engine", ROOT).href;
 
 const HAS_JSPI = typeof WebAssembly !== "undefined" && typeof WebAssembly.Suspending === "function";
 const ENGINE_BASE = HAS_JSPI ? ENGINE_BASE_URL : new URL("engine-asyncify", ROOT).href;
-const WISP_KEY = "blox.wisp";
+const WSP_KEY = "blox.wsp";
 const JAR_KEY = "blox.cookies";
 const MANUAL_KEY = "blox.manual";
 const JOIN_SERVER = (() => {
@@ -31,19 +31,19 @@ const DROP_RESPONSE = new Set([
 const status = document.getElementById("status");
 const say = (text) => { if (status) status.textContent = text; };
 
-function wispUrl() {
-  const given = PARAMS.get("wisp");
-  if (given !== null && /^wss?:\/\//i.test(given)) localStorage.setItem(WISP_KEY, given);
-  const stored = localStorage.getItem(WISP_KEY);
+function wspUrl() {
+  const given = PARAMS.get("w");
+  if (given !== null && /^wss?:\/\//i.test(given)) localStorage.setItem(WSP_KEY, given);
+  const stored = localStorage.getItem(WSP_KEY);
   if (stored && /^wss?:\/\//i.test(stored)) return stored;
   return `${ORIGIN.startsWith("https") ? "wss" : "ws"}://${HOST}/api/`;
 }
-const WISP = wispUrl();
+const WSP = wspUrl();
 const REQUEST_TIMEOUT_MS = 30_000;
 
 const transport = (async () => {
   await loadScript(new URL("libby.js", ROOT).href);
-  const client = new self.libbyTransport.libbyClient({ ww: WISP });
+  const client = new self.libbyTransport.libbyClient({ ww: WSP });
   await client.init();
   return client;
 })();
@@ -154,7 +154,7 @@ async function upstream({ url, method, headers, body }) {
   let timer;
   const response = await Promise.race([
     epoxy.request(target, method, (method !== "GET" && method !== "HEAD") && body && body.byteLength ? (body instanceof Uint8Array ? body : new Uint8Array(body.buffer || body, body.byteOffset || 0, body.byteLength)) : null, [...out], undefined),
-    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`no answer from ${target.hostname} through the Wisp server ${WISP} in ${REQUEST_TIMEOUT_MS / 1000}s`)), REQUEST_TIMEOUT_MS); }),
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`no answer from ${target.hostname} through the Wsp server ${WSP} in ${REQUEST_TIMEOUT_MS / 1000}s`)), REQUEST_TIMEOUT_MS); }),
   ]).finally(() => clearTimeout(timer));
   let data = await new Response(response.body).arrayBuffer();
 
@@ -339,7 +339,7 @@ const GAME_LINK = /roblox\.com\/(?:[a-z]{2}\/)?games\/([1-9]\d{0,18})/i;
 function placeFromInput(text) { const value = text.trim(); if (/^[1-9]\d{0,18}$/.test(value)) return value; return GAME_LINK.exec(value)?.[1] ?? null; }
 async function robloxJson(url) {
   const result = await upstream({ url, method: "GET", headers: [["accept", "application/json"]], body: null });
-  if (result.status === 429) throw new Error(`Roblox is rate-limiting the Wisp server (${WISP}). Try again in a minute.`);
+  if (result.status === 429) throw new Error(`Roblox is rate-limiting the Wsp server (${WSP}). Try again in a minute.`);
   if (result.status !== 200) throw new Error(`Roblox answered HTTP ${result.status}`);
   return JSON.parse(new TextDecoder().decode(result.body));
 }
@@ -401,7 +401,7 @@ async function boot() {
   say("Starting…");
   try {
     const { installBloxWebTransport } = await import(new URL("wt-shim.js", ROOT).href);
-    await installBloxWebTransport({ wispUrl: WISP });
+    await installBloxWebTransport({ wspUrl: WSP });
   } catch (e) { console.error("[blox] blox-wt install failed; using native WebTransport:", e); }
   const workerMode = (() => {
     try { const v = PARAMS.get("wt"); if (v === "worker" || v === "off") localStorage.setItem("blox.wt", v); return (localStorage.getItem("blox.wt") || "worker") !== "off"; }
@@ -415,9 +415,9 @@ async function boot() {
       if (opts && opts.name === "em-pthread" && workerMode && typeof url === "string") {
         try {
           const boot =
-            'self.BLOX_WISP=' + JSON.stringify(WISP) + ';self.BLOX_ORIGIN=' + JSON.stringify(origin) + ';' +
+            'self.BLOX_WSP=' + JSON.stringify(WSP) + ';self.BLOX_ORIGIN=' + JSON.stringify(origin) + ';' +
             'try{importScripts(' + JSON.stringify(bbase + 'blox-wt-worker.js') + ');' +
-            'self.__bloxInstallWT(' + JSON.stringify(WISP) + ',' + JSON.stringify(bbase + 'blox_wt_bg.wasm') + ');' +
+            'self.__bloxInstallWT(' + JSON.stringify(WSP) + ',' + JSON.stringify(bbase + 'blox_wt_bg.wasm') + ');' +
             '}catch(e){console.error("[blox] worker WT shim failed; native WT in this worker:",e);}' +
             'try{importScripts(' + JSON.stringify(bbase + 'blox-worker-fetch.js') + ');}catch(e){console.error("[blox] worker fetch shim failed; native fetch in this worker:",e);}' +
             'importScripts(' + JSON.stringify(url) + ');';

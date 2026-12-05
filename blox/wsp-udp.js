@@ -1,23 +1,23 @@
-// Minimal Wisp (v2) client that opens a single UDP stream to host:port through
+// Minimal Wsp (v2) client that opens a single UDP stream to host:port through
 // epoxy (which must run with udp:"direct") and pipes raw datagrams both ways.
-// The bytes are whole RUPP-wrapped QUIC packets from blox_wt.wasm; one Wisp
+// The bytes are whole RUPP-wrapped QUIC packets from blox_wt.wasm; one Wsp
 // DATA frame == one UDP datagram (boundaries preserved), which QUIC needs.
 //
-//   const udp = await openWispUdp("wss://host/wisp/", "1.2.3.4", 49152);
+//   const udp = await openWspUdp("wss://host/wsp/", "1.2.3.4", 49152);
 //   udp.onDatagram = (u8) => conn.recv(now, u8);   // edge -> wasm
 //   udp.send(u8);                                   // wasm -> edge
 //   udp.close();
 //
-// Wisp framing: [type u8][streamId u32 LE][payload]. CONNECT=1 DATA=2
+// Wsp framing: [type u8][streamId u32 LE][payload]. CONNECT=1 DATA=2
 // CONTINUE=3 CLOSE=4 INFO=5. CONNECT payload = [streamType u8][port u16 LE]
 // [hostname utf8]; streamType 0x02 = UDP.
 
 const T_CONNECT = 1, T_DATA = 2, T_CONTINUE = 3, T_CLOSE = 4, T_INFO = 5;
 const SID = 1;
 
-export function openWispUdp(wispUrl, host, port) {
+export function openWspUdp(wspUrl, host, port) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(wispUrl);
+    const ws = new WebSocket(wspUrl);
     ws.binaryType = "arraybuffer";
     const api = { onDatagram: null, onClose: null, send, close, _ready: false };
     let connectSent = false;
@@ -58,8 +58,8 @@ export function openWispUdp(wispUrl, host, port) {
       // If the server speaks v2 it sends INFO first; otherwise it sends a
       // CONTINUE for stream 0. We handle both in onmessage. Nothing to send yet.
     };
-    ws.onerror = (e) => reject(new Error("wisp ws error"));
-    ws.onclose = () => { if (api.onClose) api.onClose("websocket closed"); if (!api._ready) reject(new Error("wisp closed before ready")); };
+    ws.onerror = (e) => reject(new Error("wsp ws error"));
+    ws.onclose = () => { if (api.onClose) api.onClose("websocket closed"); if (!api._ready) reject(new Error("wsp closed before ready")); };
     ws.onmessage = (ev) => {
       const b = new Uint8Array(ev.data);
       if (b.length < 5) return;
@@ -81,7 +81,7 @@ export function openWispUdp(wispUrl, host, port) {
           if (sid === SID && api.onDatagram) api.onDatagram(payload);
           break;
         case T_CLOSE:
-          if (api.onClose) api.onClose("wisp CLOSE reason 0x" + (payload[0] || 0).toString(16));
+          if (api.onClose) api.onClose("wsp CLOSE reason 0x" + (payload[0] || 0).toString(16));
           break;
       }
     };

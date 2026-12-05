@@ -1,12 +1,12 @@
 // BloxWebTransport — a WebTransport-shaped object backed by blox_wt.wasm.
 // The engine does `new WebTransport(url)`; this runs the QUIC+WebTransport
-// client in wasm and tunnels RUPP-wrapped datagrams over a Wisp UDP stream
-// (wisp-udp.js) to the Roblox UDMux edge via epoxy (udp:"direct").
+// client in wasm and tunnels RUPP-wrapped datagrams over a Wsp UDP stream
+// (wsp-udp.js) to the Roblox UDMux edge via epoxy (udp:"direct").
 //
 // Install (in the engine's realm, before it creates its transport):
 //   import { installBloxWebTransport } from "/blox/wt-shim.js";
 //   await installBloxWebTransport({ wasmUrl: "./blox_wt.js",
-//                                   wispUrl: "wss://host/wisp/" });
+//                                   wspUrl: "wss://host/wsp/" });
 // which sets globalThis.WebTransport = BloxWebTransport.
 //
 // The CONNECT SNI (host.js sets joinScript.gameFqdn to it) encodes everything:
@@ -15,14 +15,14 @@
 // alone — no cross-thread plumbing.
 
 import init, { QuicConn } from "./blox_wt.js";
-import { openWispUdp } from "./wisp-udp.js";
+import { openWspUdp } from "./wsp-udp.js";
 
 let wasmReady = null;
-let WISP_URL = null;
+let WSP_URL = null;
 let NativeWebTransport = null; // the realm's real WebTransport, for non-game URLs
 
 export async function installBloxWebTransport(opts) {
-  WISP_URL = opts.wispUrl;
+  WSP_URL = opts.wspUrl;
   // web-target init() auto-fetches blox_wt_bg.wasm next to blox_wt.js; pass an
   // explicit wasm URL only if given.
   wasmReady = opts.wasmUrl ? init(opts.wasmUrl) : init();
@@ -102,7 +102,7 @@ class BloxWebTransport {
     const conn = new QuicConn(j.sni, `${j.udmuxIp}:${j.rccPort}`, "h3");
     conn.set_rupp(j.token, j.rccIp, j.rccPort);
     this._conn = conn;
-    const udp = await openWispUdp(WISP_URL, j.udmuxIp, j.rccPort);
+    const udp = await openWspUdp(WSP_URL, j.udmuxIp, j.rccPort);
     this._udp = udp;
     udp.onDatagram = (bytes) => { const r = conn.recv(this._now(), bytes); if (r) udp.send(r); this._pump(); };
     udp.onClose = () => this._closeRes();

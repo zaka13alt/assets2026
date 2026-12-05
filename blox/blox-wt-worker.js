@@ -625,21 +625,21 @@ let wasm_bindgen = (function(exports) {
 // Classic-worker install of BloxWebTransport, for the engine's em-pthread realm.
 // This file is CONCATENATED after the no-modules wasm binding (which declares
 // `wasm_bindgen` at top level), so the closures below capture `wasm_bindgen`.
-// Exposes self.__bloxInstallWT(wispUrl, wasmUrl): sets self.WebTransport
+// Exposes self.__bloxInstallWT(wspUrl, wasmUrl): sets self.WebTransport
 // synchronously and kicks off async wasm init. A classic (no import/export)
-// port of wt-shim.js + wisp-udp.js so it runs inside a classic Web Worker.
+// port of wt-shim.js + wsp-udp.js so it runs inside a classic Web Worker.
 (function () {
   if (typeof self === "undefined" || self.__bloxInstallWT) return;
 
   var wasmReady = null;
-  var WISP_URL = null;
+  var WSP_URL = null;
   var NATIVE_WT = null; // the realm's real WebTransport, for non-game URLs
 
-  // ---- wisp-udp (classic) ----
+  // ---- wsp-udp (classic) ----
   var T_CONNECT = 1, T_DATA = 2, T_CONTINUE = 3, T_CLOSE = 4, T_INFO = 5, SID = 1;
-  function openWispUdp(wispUrl, host, port) {
+  function openWspUdp(wspUrl, host, port) {
     return new Promise(function (resolve, reject) {
-      var ws = new WebSocket(wispUrl);
+      var ws = new WebSocket(wspUrl);
       ws.binaryType = "arraybuffer";
       var api = { onDatagram: null, onClose: null, send: send, close: close, _ready: false };
       var connectSent = false;
@@ -662,8 +662,8 @@ let wasm_bindgen = (function(exports) {
         try { ws.send(frame(T_CLOSE, SID, new Uint8Array([2]))); } catch (e) {}
         try { ws.close(); } catch (e) {}
       }
-      ws.onerror = function () { reject(new Error("wisp ws error")); };
-      ws.onclose = function () { if (api.onClose) api.onClose("websocket closed"); if (!api._ready) reject(new Error("wisp closed before ready")); };
+      ws.onerror = function () { reject(new Error("wsp ws error")); };
+      ws.onclose = function () { if (api.onClose) api.onClose("websocket closed"); if (!api._ready) reject(new Error("wsp closed before ready")); };
       ws.onmessage = function (ev) {
         var b = new Uint8Array(ev.data); if (b.length < 5) return;
         var type = b[0]; var dv = new DataView(b.buffer, b.byteOffset);
@@ -671,7 +671,7 @@ let wasm_bindgen = (function(exports) {
         if (type === T_INFO) { ws.send(frame(T_INFO, 0, new Uint8Array([2, 0]))); sendConnect(); }
         else if (type === T_CONTINUE) { sendConnect(); }
         else if (type === T_DATA) { if (sid === SID && api.onDatagram) api.onDatagram(payload); }
-        else if (type === T_CLOSE) { if (api.onClose) api.onClose("wisp CLOSE reason 0x" + (payload[0] || 0).toString(16)); }
+        else if (type === T_CLOSE) { if (api.onClose) api.onClose("wsp CLOSE reason 0x" + (payload[0] || 0).toString(16)); }
       };
     });
   }
@@ -725,7 +725,7 @@ let wasm_bindgen = (function(exports) {
     var conn = new wasm_bindgen.QuicConn(j.sni, j.udmuxIp + ":" + j.rccPort, "h3");
     conn.set_rupp(j.token, j.rccIp, j.rccPort);
     this._conn = conn;
-    var udp = await openWispUdp(WISP_URL, j.udmuxIp, j.rccPort);
+    var udp = await openWspUdp(WSP_URL, j.udmuxIp, j.rccPort);
     this._udp = udp;
     udp.onDatagram = function (bytes) { var r = conn.recv(self2._now(), bytes); if (r) udp.send(r); self2._pump(); };
     udp.onClose = function () { self2._closeRes && self2._closeRes(); };
@@ -781,8 +781,8 @@ let wasm_bindgen = (function(exports) {
 
   // Install: set self.WebTransport now (class queues on wasmReady internally),
   // start wasm init. wasm_bindgen is the no-modules init fn declared above.
-  self.__bloxInstallWT = function (wispUrl, wasmUrl) {
-    WISP_URL = wispUrl || self.BLOX_WISP;
+  self.__bloxInstallWT = function (wspUrl, wasmUrl) {
+    WSP_URL = wspUrl || self.BLOX_WSP;
     if (!wasmReady) wasmReady = wasm_bindgen(wasmUrl || "/blox/blox_wt_bg.wasm");
     if (self.WebTransport !== BloxWebTransport) NATIVE_WT = self.WebTransport;
     self.WebTransport = BloxWebTransport;
