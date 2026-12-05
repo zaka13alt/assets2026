@@ -254,7 +254,7 @@
     const COVER_BASE =
         "https://cdn.jsdelivr.net/gh/freebuisness/covers@main/";
 
-    const HTML_BASE = "/english/";
+    const HTML_BASE = "english/";
 
     const hdfr = document.getElementById("study-hdfr");
     const overlay = document.getElementById("study-overlay");
@@ -266,7 +266,7 @@
 
     async function loadstudys() {
         try {
-            const response = await fetch("/json/index.json");
+            const response = await fetch("json/index.json");
 
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}`);
