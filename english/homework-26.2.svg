@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+<rect width="300" height="300" fill="#7e5836"/>
+<rect width="300" height="150" fill="#5f9f35"/>
+<rect y="140" width="300" height="20" fill="#4a7a29"/>
+<text x="150" y="205" font-family="Arial,Helvetica,sans-serif" font-size="30" font-weight="bold" fill="#ffffff" text-anchor="middle">Eaglercraft</text>
+<text x="150" y="245" font-family="Arial,Helvetica,sans-serif" font-size="34" font-weight="bold" fill="#ffffff" text-anchor="middle">26.2</text>
+</svg>
