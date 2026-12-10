@@ -81,7 +81,7 @@ class BloxWebTransport {
     this._dgIn = null;
     this.datagrams = {
       readable: new ReadableStream({ start: (c) => (this._dgIn = c) }),
-      writable: new WritableStream({ write: (chunk) => { this._conn && this._conn.wt_send_datagram(u8(chunk)); } }),
+      writable: new WritableStream({ write: (chunk) => { if (this._conn) { this._conn.wt_send_datagram(u8(chunk)); this._scheduleFlush(); } } }),
     };
     // incoming server streams
     this._uniIn = null;
@@ -144,6 +144,12 @@ class BloxWebTransport {
     if (ms !== undefined) this._timer = setTimeout(() => { conn.on_timeout(this._now()); this._pump(); }, Math.max(0, ms));
   }
 
+  _scheduleFlush() {
+    if (this._flushQueued || !this._conn) return;
+    this._flushQueued = true;
+    Promise.resolve().then(() => { this._flushQueued = false; this._pump(); });
+  }
+
   _deliverStream(packed) {
     const dv = new DataView(packed.buffer, packed.byteOffset);
     const id = Number(dv.getBigUint64(0));
@@ -164,8 +170,8 @@ class BloxWebTransport {
   createUnidirectionalStream() {
     const id = this._conn.wt_open_uni();
     return Promise.resolve(new WritableStream({
-      write: (chunk) => this._conn.wt_write(id, u8(chunk)),
-      close: () => this._conn.wt_finish(id),
+      write: (chunk) => { this._conn.wt_write(id, u8(chunk)); this._scheduleFlush(); },
+      close: () => { this._conn.wt_finish(id); this._scheduleFlush(); },
     }));
   }
 
@@ -175,8 +181,8 @@ class BloxWebTransport {
     const readable = new ReadableStream({ start: (c) => (ctrl = c) });
     this._streams.set(id, { controller: ctrl });
     const writable = new WritableStream({
-      write: (chunk) => this._conn.wt_write(id, u8(chunk)),
-      close: () => this._conn.wt_finish(id),
+      write: (chunk) => { this._conn.wt_write(id, u8(chunk)); this._scheduleFlush(); },
+      close: () => { this._conn.wt_finish(id); this._scheduleFlush(); },
     });
     return Promise.resolve({ readable, writable });
   }
