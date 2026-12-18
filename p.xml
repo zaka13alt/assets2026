@@ -535,6 +535,19 @@ const te = new TextEncoder();
 const td = new TextDecoder();
 function clog(m){ try{ if(globalThis.__CTLSLOG) console.log(m); }catch(e){} }
 function concat(...a){let n=0;for(const x of a)n+=x.length;const o=new Uint8Array(n);let i=0;for(const x of a){o.set(x,i);i+=x.length}return o}
+function rtlsDechunk(u8){
+  const dec=new TextDecoder(); const out=[]; let i=0; const n=u8.length;
+  while(i<n){
+    let j=i; while(j+1<n && !(u8[j]===13 && u8[j+1]===10)) j++;
+    if(j+1>=n) break;
+    const sz=parseInt(dec.decode(u8.subarray(i,j)).trim().split(';')[0],16);
+    if(isNaN(sz)){ if(out.length===0) return u8; break; }
+    i=j+2; if(sz===0) break;
+    if(i+sz>n){ out.push(u8.subarray(i,n)); break; }
+    out.push(u8.subarray(i,i+sz)); i+=sz+2;
+  }
+  return concat(...out);
+}
 
 let _wasmReady=null;
 function loadWasm(){ if(!_wasmReady) _wasmReady=initRtls(); return _wasmReady; }
@@ -577,7 +590,7 @@ function normHeaders(headers){
   if(!seen['sec-ch-ua']) out.push(['sec-ch-ua',RT_CHUA]);
   if(!seen['sec-ch-ua-mobile']) out.push(['sec-ch-ua-mobile','?0']);
   if(!seen['sec-ch-ua-platform']) out.push(['sec-ch-ua-platform',RT_PLAT]);
-  if(!seen['accept-encoding']) out.push(['accept-encoding','gzip, deflate, br, zstd']);
+  for(let k=out.length-1;k>=0;k--) if(String(out[k][0]).toLowerCase()==='accept-encoding') out.splice(k,1); out.push(['accept-encoding','identity']);
   return out;
 }
 function idxCRLF2(b){ for(let i=0;i+3<b.length;i++){ if(b[i]===13&&b[i+1]===10&&b[i+2]===13&&b[i+3]===10) return i; } return -1; }
@@ -666,9 +679,12 @@ class RtlsTransport {
       if(co.conn.stream_done(id)){ co.conn.finalize(id);
         const hf=co.conn.stream_headers(id); const hdrs=[]; for(let i=0;i<hf.length;i+=2) hdrs.push([hf[i],hf[i+1]]);
         const bb=co.conn.stream_body(id);
-        const buf=bb.buffer.slice(bb.byteOffset, bb.byteOffset+bb.byteLength);
+        let _u8=new Uint8Array(bb.buffer.slice(bb.byteOffset, bb.byteOffset+bb.byteLength));
         const status=co.conn.stream_status(id);
         co.conn.stream_free(id); co.streams.delete(id);
+        const _te=(hdrs.find(h=>String(h[0]).toLowerCase()==='transfer-encoding')||[])[1];
+        if(_te && /chunked/i.test(_te)){ _u8=rtlsDechunk(_u8); for(let k=hdrs.length-1;k>=0;k--) if(String(hdrs[k][0]).toLowerCase()==='transfer-encoding') hdrs.splice(k,1); }
+        const buf=_u8.buffer.slice(_u8.byteOffset, _u8.byteOffset+_u8.byteLength);
         waiter.resolve({ body: buf, headers: hdrs, status, statusText:'' });
       } else if(co.conn.stream_failed(id)){
         co.conn.stream_free(id); co.streams.delete(id);
