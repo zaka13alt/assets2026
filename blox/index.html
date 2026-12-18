@@ -9,12 +9,11 @@
 (function () {
   window.addEventListener("beforeunload", function (ev) { ev.preventDefault(); ev.returnValue = ""; return ""; });
   var origin = location.origin;
-  var base = location.href.split(/[?#]/)[0].replace(/[^/]*$/, "");
   var S = "</" + "script>";
   var doc =
     '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<link rel="stylesheet" href="' + base + 'host.css">' +
+    '<link rel="stylesheet" href="' + origin + '/blox/host.css">' +
     '</head><body>' +
     '<div id="input-container"><textarea id="input-textarea" autocapitalize="off"></textarea><input id="input-input" autocapitalize="off"></div>' +
     '<canvas id="canvas" tabindex="-1"></canvas>' +
@@ -32,11 +31,11 @@
     '<button id="loading-cancel" type="button" aria-label="Cancel loading" title="Cancel">×</button>' +
     '</div>' +
     '<div hidden><span id="server"></span><span id="zakaenabled"></span></div>' +
-    '<script type="module" src="' + base + 'blob-engine.js">' + S +
+    '<script type="module" src="' + origin + '/blox/blob-engine.js">' + S +
     '</body></html>';
   var url = URL.createObjectURL(new Blob([doc], { type: "text/html" }));
   var f = document.createElement("iframe");
-  f.name = JSON.stringify({ origin: origin, search: location.search, base: base });
+  f.name = JSON.stringify({ origin: origin, search: location.search });
   f.allow = "cross-origin-isolated; fullscreen; autoplay; clipboard-read; clipboard-write; gamepad; microphone; camera; display-capture";
   f.setAttribute("allowfullscreen", "");
   f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;background:#000;display:block";

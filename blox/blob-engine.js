@@ -7,7 +7,7 @@ const ENGINE_BASE_URL = new URL("engine", ROOT).href;
 
 const HAS_JSPI = typeof WebAssembly !== "undefined" && typeof WebAssembly.Suspending === "function";
 const ENGINE_BASE = HAS_JSPI ? ENGINE_BASE_URL : new URL("engine-asyncify", ROOT).href;
-const WSP_KEY = "blox.wsp";
+const WISP_KEY = "blox.wisp";
 const JAR_KEY = "blox.cookies";
 const MANUAL_KEY = "blox.manual";
 const JOIN_SERVER = (() => {
@@ -31,19 +31,19 @@ const DROP_RESPONSE = new Set([
 const status = document.getElementById("status");
 const say = (text) => { if (status) status.textContent = text; };
 
-function wspUrl() {
-  const given = PARAMS.get("w");
-  if (given !== null && /^wss?:\/\//i.test(given)) localStorage.setItem(WSP_KEY, given);
-  const stored = localStorage.getItem(WSP_KEY);
+function wispUrl() {
+  const given = PARAMS.get("wisp");
+  if (given !== null && /^wss?:\/\//i.test(given)) localStorage.setItem(WISP_KEY, given);
+  const stored = localStorage.getItem(WISP_KEY);
   if (stored && /^wss?:\/\//i.test(stored)) return stored;
   return `${ORIGIN.startsWith("https") ? "wss" : "ws"}://${HOST}/api/`;
 }
-const WSP = wspUrl();
+const WISP = wispUrl();
 const REQUEST_TIMEOUT_MS = 30_000;
 
 const transport = (async () => {
   await loadScript(new URL("libby.js", ROOT).href);
-  const client = new self.libbyTransport.libbyClient({ ww: WSP });
+  const client = new self.libbyTransport.libbyClient({ ww: WISP });
   await client.init();
   return client;
 })();
@@ -154,7 +154,7 @@ async function upstream({ url, method, headers, body }) {
   let timer;
   const response = await Promise.race([
     epoxy.request(target, method, (method !== "GET" && method !== "HEAD") && body && body.byteLength ? (body instanceof Uint8Array ? body : new Uint8Array(body.buffer || body, body.byteOffset || 0, body.byteLength)) : null, [...out], undefined),
-    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`no answer from ${target.hostname} through the Wsp server ${WSP} in ${REQUEST_TIMEOUT_MS / 1000}s`)), REQUEST_TIMEOUT_MS); }),
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`no answer from ${target.hostname} through the Wisp server ${WISP} in ${REQUEST_TIMEOUT_MS / 1000}s`)), REQUEST_TIMEOUT_MS); }),
   ]).finally(() => clearTimeout(timer));
   let data = await new Response(response.body).arrayBuffer();
 
@@ -267,7 +267,7 @@ self.XMLHttpRequest.prototype = NativeXHR.prototype;
 async function sessionAccepted() { const result = await upstream({ url: SESSION_CHECK, method: "GET", headers: [], body: null }); return result.status === 200; }
 function zakaSession() {
   return new Promise((resolve) => {
-    const open = indexedDB.open("__K5qkWTpA_controller");
+    const open = indexedDB.open("____476557_controller");
     open.onupgradeneeded = () => open.transaction.abort();
     open.onerror = () => resolve(null);
     open.onsuccess = () => {
@@ -308,7 +308,7 @@ function askForSession(expired) {
     form.querySelector("h1").textContent = expired ? "Your Roblox session expired" : "Sign in to Roblox";
     const fail = (text) => { error.textContent = text; input.setAttribute("aria-invalid", "true"); input.focus(); };
     input.addEventListener("input", () => { error.textContent = ""; input.removeAttribute("aria-invalid"); });
-    back.addEventListener("click", () => { try { parent.location.assign(ROOT.href); } catch (e) { location.reload(); } });
+    back.addEventListener("click", () => { try { parent.location.assign(ORIGIN + "/blox/"); } catch (e) { location.reload(); } });
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const pasted = input.value.trim().replace(/^\.ROBLOSECURITY=/, "");
@@ -339,7 +339,7 @@ const GAME_LINK = /roblox\.com\/(?:[a-z]{2}\/)?games\/([1-9]\d{0,18})/i;
 function placeFromInput(text) { const value = text.trim(); if (/^[1-9]\d{0,18}$/.test(value)) return value; return GAME_LINK.exec(value)?.[1] ?? null; }
 async function robloxJson(url) {
   const result = await upstream({ url, method: "GET", headers: [["accept", "application/json"]], body: null });
-  if (result.status === 429) throw new Error(`Roblox is rate-limiting the Wsp server (${WSP}). Try again in a minute.`);
+  if (result.status === 429) throw new Error(`Roblox is rate-limiting the Wisp server (${WISP}). Try again in a minute.`);
   if (result.status !== 200) throw new Error(`Roblox answered HTTP ${result.status}`);
   return JSON.parse(new TextDecoder().decode(result.body));
 }
@@ -351,7 +351,7 @@ async function searchGames(query) {
   const iconOf = new Map((icons.data ?? []).map((icon) => [icon.targetId, icon.imageUrl]));
   return games.map((g) => ({ placeId: String(g.rootPlaceId), name: g.name, creator: g.creatorName, players: g.playerCount, icon: iconOf.get(g.universeId) }));
 }
-function play(placeId) { try { parent.location.assign(ROOT.href + "?placeId=" + placeId); } catch (e) { self.name = JSON.stringify({ ...CTX, search: "?placeId=" + placeId }); location.reload(); } }
+function play(placeId) { try { parent.location.assign(ORIGIN + "/blox/?placeId=" + placeId); } catch (e) { self.name = JSON.stringify({ ...CTX, search: "?placeId=" + placeId }); location.reload(); } }
 function gameItem(game) {
   const item = document.createElement("li");
   const button = document.createElement("button"); button.type = "button";
@@ -401,7 +401,7 @@ async function boot() {
   say("Starting…");
   try {
     const { installBloxWebTransport } = await import(new URL("wt-shim.js", ROOT).href);
-    await installBloxWebTransport({ wspUrl: WSP });
+    await installBloxWebTransport({ wispUrl: WISP });
   } catch (e) { console.error("[blox] blox-wt install failed; using native WebTransport:", e); }
   const workerMode = (() => {
     try { const v = PARAMS.get("wt"); if (v === "worker" || v === "off") localStorage.setItem("blox.wt", v); return (localStorage.getItem("blox.wt") || "worker") !== "off"; }
@@ -410,16 +410,15 @@ async function boot() {
   const NativeWorker = self.Worker;
   if (NativeWorker && !NativeWorker.__bloxWrapped) {
     const origin = ORIGIN;
-    const bbase = ROOT.href;
     const Wrapped = function (url, opts) {
       if (opts && opts.name === "em-pthread" && workerMode && typeof url === "string") {
         try {
           const boot =
-            'self.BLOX_WSP=' + JSON.stringify(WSP) + ';self.BLOX_ORIGIN=' + JSON.stringify(origin) + ';' +
-            'try{importScripts(' + JSON.stringify(bbase + 'blox-wt-worker.js') + ');' +
-            'self.__bloxInstallWT(' + JSON.stringify(WSP) + ',' + JSON.stringify(bbase + 'blox_wt_bg.wasm') + ');' +
+            'self.BLOX_WISP=' + JSON.stringify(WISP) + ';self.BLOX_ORIGIN=' + JSON.stringify(origin) + ';' +
+            'try{importScripts(' + JSON.stringify(origin + '/blox/blox-wt-worker.js') + ');' +
+            'self.__bloxInstallWT(' + JSON.stringify(WISP) + ',' + JSON.stringify(origin + '/blox/blox_wt_bg.wasm') + ');' +
             '}catch(e){console.error("[blox] worker WT shim failed; native WT in this worker:",e);}' +
-            'try{importScripts(' + JSON.stringify(bbase + 'blox-worker-fetch.js') + ');}catch(e){console.error("[blox] worker fetch shim failed; native fetch in this worker:",e);}' +
+            'try{importScripts(' + JSON.stringify(origin + '/blox/blox-worker-fetch.js') + ');}catch(e){console.error("[blox] worker fetch shim failed; native fetch in this worker:",e);}' +
             'importScripts(' + JSON.stringify(url) + ');';
           const bootUrl = URL.createObjectURL(new Blob([boot], { type: "text/javascript" }));
           const w = new NativeWorker(bootUrl, opts);

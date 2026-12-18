@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="/img/icos/roblox.svg">
+<link rel="icon" href="/img/494f12d8450a07eac999c480063612d7901aeb4b.svg">
 <style>
   :root{--bar:#000;--ink:#e6edf7;}
   *{box-sizing:border-box}
@@ -26,7 +26,7 @@
 <body>
 <template id="zui">
 <div id="bar">
-  <span class="brand"><img src="/img/icos/roblox.svg" alt=""></span>
+  <span class="brand"><img src="/img/494f12d8450a07eac999c480063612d7901aeb4b.svg" alt=""></span>
   <span class="addr" id="addr">loading…</span>
   <button class="login" id="login" type="button">Log in</button>
   <button class="player" id="player" type="button" title="Open the player / paste a game link">Player</button>
@@ -69,8 +69,8 @@
       window.__gmchngr = sr;
     } catch (e) { console.error("gmchngr", e); try { document.body.appendChild(tpl.content); } catch (x) {} }
   })();
-  var WSP = "wss://" + location.host + "/api/";
-  var BLOX_WSP = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/";
+  var WISP = "wss://" + location.host + "/api/";
+  var BLOX_WISP = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/";
   var iframe = document.getElementById("f");
   var addr = document.getElementById("addr");
   var boot = document.getElementById("boot");
@@ -81,19 +81,19 @@
   function controller() {
     if (ready) return ready;
     ready = (async function () {
-      var transport = new window.libbyTransport.libbyClient({ ww: WSP });
+      var transport = new window.libbyTransport.libbyClient({ ww: WISP });
       await transport.init();
       var reg = await navigator.serviceWorker.register("/HHbaN.js", { scope: "/", updateViaCache: "none" });
       var worker = reg.active || await new Promise(function (res) {
         var w = reg.installing || reg.waiting;
         w.addEventListener("statechange", function () { if (w.state === "activated") res(w); });
       });
-      var ctrl = new window.$K5qkWTpAController.Controller({
+      var ctrl = new window.$__476557Controller.Controller({
         serviceworker: worker,
         transport: transport,
         config: {
           prefix: "/TxRQenir/",
-          K5qkWTpAPath: "/stuff/loz2PSkv/3euG74Zc.js",
+          __476557Path: "/stuff/loz2PSkv/3euG74Zc.js",
           injectPath: "/stuff/loz2PSkv/tgD2nbJS.js",
           wasmPath: "/stuff/loz2PSkv/jCC9IUDB.wasm",
           codec: {
@@ -110,13 +110,13 @@
   }
 
   function plugins() {
-    var U = window.$K5qkWTpAUtils, p = [];
+    var U = window.$__476557Utils, p = [];
     try {
       if (U.HttpCachePlugin) p.push(new U.HttpCachePlugin());
       // Roblox "Play" -> open the full webblox player at /blox/ (same origin:
-      // cross-origin isolated by the server, Wsp at /wsp/, shared cookie jar).
+      // cross-origin isolated by the server, Wisp at /wisp/, shared cookie jar).
       if (window.webbloxLaunch && U.ManagedPlugin) {
-        p.push(window.webbloxLaunch.create(U.ManagedPlugin, "/blox/", BLOX_WSP));
+        p.push(window.webbloxLaunch.create(U.ManagedPlugin, "/blox/", BLOX_WISP));
       }
       if (U.UrlWatcherPlugin) p.push(new U.UrlWatcherPlugin(function (u) {
         try { addr.textContent = new URL(u).hostname; } catch (e) { addr.textContent = u; }

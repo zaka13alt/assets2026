@@ -129,11 +129,11 @@
     unreachable: "Couldn't reach Roblox to find your friend.",
     unsupported: "This kind of Roblox launch isn't supported here."
   };
-  function bloxUrl(base, launch, wsp) {
+  function bloxUrl(base, launch, wisp) {
     const url = new URL(base, location.href);
     url.searchParams.set("placeId", launch.placeId);
     if (launch.serverId) url.searchParams.set("gameInstanceId", launch.serverId);
-    if (wsp) url.searchParams.set("w", wsp);
+    if (wisp) url.searchParams.set("wisp", wisp);
     return url.href;
   }
   function popupFeatures() {
@@ -272,9 +272,9 @@
 
   // sj/entry.ts
   globalThis.webbloxLaunch = {
-    create(ManagedPlugin, base = "/blox/", wsp) {
+    create(ManagedPlugin, base = "/blox/", wisp) {
       return createBloxLaunchPlugin(ManagedPlugin, {
-        url: (launch) => bloxUrl(base, launch, wsp)
+        url: (launch) => bloxUrl(base, launch, wisp)
       });
     },
     bloxUrl,

@@ -1,12 +1,12 @@
 // BloxWebTransport — a WebTransport-shaped object backed by blox_wt.wasm.
 // The engine does `new WebTransport(url)`; this runs the QUIC+WebTransport
-// client in wasm and tunnels RUPP-wrapped datagrams over a Wsp UDP stream
-// (wsp-udp.js) to the Roblox UDMux edge via epoxy (udp:"direct").
+// client in wasm and tunnels RUPP-wrapped datagrams over a Wisp UDP stream
+// (wisp-udp.js) to the Roblox UDMux edge via epoxy (udp:"direct").
 //
 // Install (in the engine's realm, before it creates its transport):
 //   import { installBloxWebTransport } from "/blox/wt-shim.js";
-//   await installBloxWebTransport({ wasmUrl: "./blox_wt.js",
-//                                   wspUrl: "wss://host/wsp/" });
+//   await installBloxWebTransport({ wasmUrl: "/blox/blox_wt.js",
+//                                   wispUrl: "wss://host/wisp/" });
 // which sets globalThis.WebTransport = BloxWebTransport.
 //
 // The CONNECT SNI (host.js sets joinScript.gameFqdn to it) encodes everything:
@@ -14,20 +14,18 @@
 // so we recover token / rcc_ip / rcc_port / udmux_ip (dial target) from the url
 // alone — no cross-thread plumbing.
 
-import init, { QuicConn } from "./blox_wt.js";
-import { openWspUdp } from "./wsp-udp.js";
+import init, { QuicConn } from "/blox/blox_wt.js";
+import { openWispUdp } from "/blox/wisp-udp.js";
 
 let wasmReady = null;
-let WSP_URL = null;
-let NativeWebTransport = null; // the realm's real WebTransport, for non-game URLs
+let WISP_URL = null;
 
 export async function installBloxWebTransport(opts) {
-  WSP_URL = opts.wspUrl;
+  WISP_URL = opts.wispUrl;
   // web-target init() auto-fetches blox_wt_bg.wasm next to blox_wt.js; pass an
   // explicit wasm URL only if given.
   wasmReady = opts.wasmUrl ? init(opts.wasmUrl) : init();
   await wasmReady;
-  if (globalThis.WebTransport !== BloxWebTransport) NativeWebTransport = globalThis.WebTransport;
   globalThis.WebTransport = BloxWebTransport;
 }
 
@@ -58,19 +56,9 @@ function parseSni(host) {
 }
 
 class BloxWebTransport {
-  constructor(url, opts) {
+  constructor(url) {
     const u = new URL(url);
-    let j;
-    try { j = parseSni(u.hostname); }
-    catch (e) {
-      // Not a game qdmux URL (engine probe / other endpoint). Delegate to the
-      // real WebTransport so the engine never sees "no available transport".
-      console.log("[blox] non-qdmux WebTransport -> native:", url);
-      return new NativeWebTransport(url, opts);
-    }
-    // If this logs during a join, the engine built its transport on THIS realm
-    // and it is genuinely proxied through blox-wt (not a native/direct dial).
-    console.log("[blox] BloxWebTransport constructed — PROXIED through blox-wt:", url);
+    const j = parseSni(u.hostname);
     const path = u.pathname + u.search; // /wt?X-Rbx-Capabilities=...
 
     this.closed = new Promise((res, rej) => { this._closeRes = res; this._closeRej = rej; });
@@ -102,7 +90,7 @@ class BloxWebTransport {
     const conn = new QuicConn(j.sni, `${j.udmuxIp}:${j.rccPort}`, "h3");
     conn.set_rupp(j.token, j.rccIp, j.rccPort);
     this._conn = conn;
-    const udp = await openWspUdp(WSP_URL, j.udmuxIp, j.rccPort);
+    const udp = await openWispUdp(WISP_URL, j.udmuxIp, j.rccPort);
     this._udp = udp;
     udp.onDatagram = (bytes) => { const r = conn.recv(this._now(), bytes); if (r) udp.send(r); this._pump(); };
     udp.onClose = () => this._closeRes();
