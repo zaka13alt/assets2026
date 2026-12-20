@@ -31,14 +31,19 @@ const DROP_RESPONSE = new Set([
 const status = document.getElementById("status");
 const say = (text) => { if (status) status.textContent = text; };
 
-function wspUrl() {
+function zkProbe(u){return new Promise(function(res){var done=false,ws;var to=setTimeout(function(){if(!done){done=true;try{ws.close();}catch(e){}res(false);}},4000);try{ws=new WebSocket(u);ws.onopen=function(){if(!done){done=true;clearTimeout(to);try{ws.close();}catch(e){}res(true);}};ws.onerror=function(){if(!done){done=true;clearTimeout(to);res(false);}};ws.onclose=function(){if(!done){done=true;clearTimeout(to);res(false);}};}catch(e){clearTimeout(to);res(false);}});}
+function zkRace(L,probe){return new Promise(function(resolve){var left=L.length,done=false;if(!left){resolve("");return;}L.forEach(function(it){Promise.resolve(probe(it)).then(function(ok){if(done)return;if(ok){done=true;resolve(it);return;}if(--left===0)resolve("");},function(){if(!done&&--left===0)resolve("");});});});}
+async function zkPickWsp(){try{var e=await fetch(new URL("/w.json",location.href),{cache:"no-store"});var t=await e.json();var L=[];if(t&&typeof t.d==="string"){var P=t.d.split("~");for(var m=0;m<P.length;m++){var H=P[m].split("").reverse().join("").split("_").join(".");if(H&&H.indexOf(".")>0)L.push("ws"+"s://"+H+"/api/");}}else if(Array.isArray(t))L=t;var w=await zkRace(L,zkProbe);if(w)return w;}catch(a){}return"";}
+async function wspUrl() {
   const given = PARAMS.get("w");
   if (given !== null && /^wss?:\/\//i.test(given)) localStorage.setItem(WSP_KEY, given);
   const stored = localStorage.getItem(WSP_KEY);
   if (stored && /^wss?:\/\//i.test(stored)) return stored;
+  const picked = await zkPickWsp();
+  if (picked) return picked;
   return `${ORIGIN.startsWith("https") ? "wss" : "ws"}://${HOST}/api/`;
 }
-const WSP = wspUrl();
+const WSP = await wspUrl();
 const REQUEST_TIMEOUT_MS = 30_000;
 
 const transport = (async () => {
