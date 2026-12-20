@@ -1,7 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #18191c; color: #fff; font: 15px system-ui, sans-serif; }
 
-/* Off-screen: the engine focuses these to get IME and mobile keyboard input. */
 #input-container { position: absolute; top: 0; left: -1000px; z-index: -1; }
 #input-input, #input-textarea { display: none; border: 0; outline: 0; background: transparent; resize: none; }
 
@@ -58,7 +57,6 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #18191c; c
 .session button.secondary { background: #3a3c40; }
 .session button:disabled { opacity: 0.6; cursor: default; }
 
-/* No place to join yet: search Roblox or paste a game link. */
 #loading-overlay[hidden], body:has(.launcher) #canvas { display: none; }
 body:has(.launcher) { overflow: auto; }
 .launcher { width: min(94vw, 760px); margin: 0 auto; padding: 32px 0; }
