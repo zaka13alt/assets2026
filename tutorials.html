@@ -397,6 +397,7 @@ return {wrap:wrap,lookup:lookup}
     try{if(e.CatchEscapedLinksPlugin)n.push(new e.CatchEscapedLinksPlugin(function(a){navigate(win,String(a));return location.origin+"/__/escaped.html"}))}catch(_){}
     try{if(e.UrlWatcherPlugin)n.push(new e.UrlWatcherPlugin(function(a){setAddr(win,a)}))}catch(_){}
     try{if(e.ManagedPlugin)n.push(zkNativeHide(e))}catch(_){}
+    try{if(window.webbloxLaunch&&e.ManagedPlugin)n.push(window.webbloxLaunch.create(e.ManagedPlugin,zkBASE+"blox/"))}catch(_){}
     return n;
   }
   function urlFor(text){
