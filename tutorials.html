@@ -109,6 +109,19 @@
   .dock-i:hover .tip{opacity:1;transform:translateX(-50%) translateY(0)}
   #sh-status{display:flex;align-items:center;gap:7px;padding:0 12px 0 10px;font-size:12px;color:var(--dim)}
   #sh-status .udot{width:6px;height:6px;border-radius:50%;background:#45c372;box-shadow:0 0 7px rgba(69,195,114,.6)}
+  .genwrap .gendesc{font-size:12.5px;color:var(--dim);margin:2px 0 16px}
+  .gen-btn{appearance:none;border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--text);
+    font-size:13.5px;padding:10px 20px;border-radius:10px;cursor:pointer;transition:background .14s,opacity .14s}
+  .gen-btn:hover{background:var(--accent-mid)}
+  .gen-btn:disabled{opacity:.5;cursor:default}
+  .gen-status{font-size:12.5px;color:var(--dim);margin-top:14px;min-height:16px}
+  .gen-out{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .gen-link{display:flex;gap:8px;align-items:center}
+  .gen-link input{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--text);
+    font-size:12.5px;padding:8px 10px;border-radius:8px}
+  .gen-copy{appearance:none;border:1px solid var(--line);background:var(--hover);color:var(--text);
+    font-size:12px;padding:8px 12px;border-radius:8px;cursor:pointer;flex-shrink:0}
+  .gen-copy:hover{background:var(--accent-soft)}
   #sh-status b{color:var(--text);font-weight:600}
   #sh-status .sh-clk{color:var(--dim);font-variant-numeric:tabular-nums;margin-left:5px}
 
@@ -211,12 +224,13 @@
     reload:'<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>',
     wmin:'<path d="M5 12h14"/>',wmax:'<rect x="5" y="5" width="14" height="14" rx="1.5"/>',
     wrestore:'<rect x="8" y="8" width="11" height="11" rx="1.5"/><path d="M5 14V7a2 2 0 0 1 2-2h7"/>',
-    wclose:'<path d="M18 6 6 18M6 6l12 12"/>'
+    wclose:'<path d="M18 6 6 18M6 6l12 12"/>',
+    links:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'
   };
   function ic(k){return $S+I[k]+'</svg>';}
   var APPS={
     browser:{t:'Browser'},games:{t:'Games'},apps:{t:'Apps'},
-    movies:{t:'Movies'},chat:{t:'Chat'},account:{t:'Account'},roblox:{t:'Roblox'},discord:{t:'Discord'},settings:{t:'Settings'}
+    movies:{t:'Movies'},chat:{t:'Chat'},account:{t:'Account'},roblox:{t:'Roblox'},discord:{t:'Discord'},links:{t:'Links'},settings:{t:'Settings'}
   };
   var LOCAL={games:'/g.html',movies:'/movies.html',chat:'/chat.html',account:'/account.html'};
   var PROXY={roblox:'https://www.roblox.com/',discord:'https://discord.gg/33fPjXZPd'};
@@ -428,9 +442,15 @@ return {wrap:wrap,lookup:lookup}
           '<div class="b-load"><div class="ring"></div><div class="u"></div></div>'+
         '</div></div>';
     }
+    if(k==='links') return '<div class="pad genwrap">'+
+      '<div class="htitle irf6u">'+cl('Links')+'</div>'+
+      '<div class="gendesc irf6u">'+cl('Generate a fresh unblocked link on demand')+'</div>'+
+      '<button class="gen-btn irf6u" data-gen>'+cl('Generate')+'</button>'+
+      '<div class="gen-status" data-genstatus></div>'+
+      '<div class="gen-out" data-genout></div></div>';
     if(LOCAL[k]) return '<div class="appload"><div class="ring"></div></div><iframe class="appframe" data-path="'+LOCAL[k]+'" allow="autoplay; fullscreen; clipboard-read; clipboard-write; encrypted-media; picture-in-picture"></iframe>';
     if(k==='apps'){
-      var a=['browser','games','movies','chat','account','roblox','discord','settings'];
+      var a=['browser','games','movies','chat','account','roblox','discord','links','settings'];
       var h='<div class="pad"><div class="htitle irf6u">'+cl('Apps')+'</div><div class="grid">';
       a.forEach(function(x){h+='<div class="apptile" data-open="'+x+'"><div class="ai">'+ic(x)+'</div><div class="an irf6u">'+cl(APPS[x].t)+'</div></div>';});
       return h+'</div></div>';
@@ -497,6 +517,27 @@ return {wrap:wrap,lookup:lookup}
     if(k==='browser'||PROXY[k]){mountBrowser(win);if(PROXY[k])navigate(win,PROXY[k]);return;}
     if(LOCAL[k]){var fr=el.querySelector('.appframe'),ld=el.querySelector('.appload');if(fr){fr.addEventListener('load',function(){if(ld)ld.style.display='none'},{once:true});(async function(){try{await zkBaseReady()}catch(e){}var host=(k==='games')?(zkUseHost?((/^https?:/.test(zkUseHost)?zkUseHost:'https://'+zkUseHost)):location.origin):(zkApps||location.origin);try{fr.src=host+fr.dataset.path}catch(e){fr.src=fr.dataset.path}})();}return;}
     if(k==='apps'){el.querySelectorAll('.apptile').forEach(function(t){t.addEventListener('click',function(){openApp(t.dataset.open)})});return;}
+    if(k==='links'){
+      var gb=el.querySelector('[data-gen]'),gs=el.querySelector('[data-genstatus]'),go=el.querySelector('[data-genout]');
+      if(gb)gb.addEventListener('click',function(){
+        gb.disabled=true;gs.textContent='Generating\u2026';go.innerHTML='';
+        (async function(){
+          try{await zkBaseReady()}catch(e){}
+          var host=zkUseHost?((/^https?:/.test(zkUseHost)?zkUseHost:'https://'+zkUseHost)):location.origin;
+          try{
+            var r=await fetch(host.replace(/\/$/,'')+'/gen',{method:'POST',headers:{'content-type':'application/json'}});
+            var j=await r.json();gb.disabled=false;
+            if(r.status===200&&j&&j.url){
+              gs.textContent='Your fresh link'+(j.id?' ('+j.id+')':'')+':';
+              var rows=[j.url];if(j.alt)rows.push(j.alt);
+              go.innerHTML=rows.map(function(u){return '<div class="gen-link"><input readonly value="'+u+'"><button class="gen-copy" data-copy="'+u+'">Copy</button></div>'}).join('');
+              go.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){try{navigator.clipboard.writeText(b.dataset.copy)}catch(_){}b.textContent='Copied'});});
+            }else{gs.textContent=(j&&j.error)?j.error:'Could not generate right now';}
+          }catch(e){gb.disabled=false;gs.textContent='Network error \u2014 try again';}
+        })();
+      });
+      return;
+    }
     if(k==='settings'){
       var tr=el.querySelector('.seg[data-seg="tr"]');if(tr)tr.querySelectorAll('.o').forEach(function(o){o.addEventListener('click',function(){tr.querySelectorAll('.o').forEach(function(x){x.classList.remove('on')});o.classList.add('on');TRANSPORT=o.dataset.v;localStorage.setItem(TRKEY,TRANSPORT);_cp=null})});
       var ni=el.querySelector('.seg[data-seg="ni"]');if(ni)ni.querySelectorAll('.o').forEach(function(o){o.addEventListener('click',function(){ni.querySelectorAll('.o').forEach(function(x){x.classList.remove('on')});o.classList.add('on');localStorage.setItem('os_noinject',o.dataset.v)})});
